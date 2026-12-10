@@ -1,0 +1,42 @@
+name: build-mutools
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: MuToolsCode/src-tauri
+
+      - name: Install frontend deps
+        working-directory: MuToolsCode
+        run: npm install
+
+      - name: Build Tauri app
+        working-directory: MuToolsCode
+        run: npm run tauri build
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: MuTools-windows
+          if-no-files-found: error
+          path: |
+            MuToolsCode/src-tauri/target/release/mutools.exe
+            MuToolsCode/src-tauri/target/release/bundle/nsis/*.exe
+            MuToolsCode/src-tauri/target/release/bundle/msi/*.msi
